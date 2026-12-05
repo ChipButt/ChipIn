@@ -1,0 +1,20 @@
+name: SEO HQ isolated handoff tests
+on:
+  push:
+    branches: [seo-hq-customer-delivery]
+    paths:
+      - 'integrations/shared-hq/seo-handoff*'
+      - '.github/workflows/seo-hq-handoff-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test integrations/shared-hq/seo-handoff.test.mjs
+      - run: node --test integrations/shared-hq/workflows.test.mjs
