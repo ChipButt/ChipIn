@@ -38,6 +38,7 @@ export function matchExisting(projects,data){
  if(links.length>1)throw fail('Duplicate HQ links require reconciliation.',409);
  if(links.length===1){
   if(links[0].data.status==='archived'||links[0].data.status==='pilot')throw fail('Existing protected project requires manual reconciliation.',409);
+  if(links[0].data.hqJobId!==data.hqJobId||links[0].data.hqQuoteId!==data.hqQuoteId)throw fail('Existing engagement requires manual review before linking a new job.',409);
   if(websiteKey(links[0].data.website)!==websiteKey(data.website))throw fail('HQ website has changed; review the existing project first.',409);
   return {existing:links[0].id};
  }
@@ -57,9 +58,9 @@ export async function linkEngagement(env,ids,{ownerAuthorized=false,releaseEnabl
  // Deterministic primary key + unique partial index prevent simultaneous duplicates.
  // Migration must be reviewed and applied before enabling this route.
  const id='hq-'+data.hqClientId,now=new Date().toISOString();
- await env.DB.prepare('INSERT INTO clients(id,created_at,updated_at,data) VALUES(?,?,?,?) ON CONFLICT(id) DO NOTHING').bind(id,now,now,JSON.stringify(data)).run();
+ const inserted=await env.DB.prepare('INSERT INTO clients(id,created_at,updated_at,data) VALUES(?,?,?,?) ON CONFLICT(id) DO NOTHING').bind(id,now,now,JSON.stringify(data)).run();
  const row=await env.DB.prepare('SELECT data FROM clients WHERE id=?').bind(id).first();
  const stored=JSON.parse(row?.data||'null');
  if(stored?.hqClientId!==data.hqClientId||stored?.hqJobId!==data.hqJobId||stored?.hqQuoteId!==data.hqQuoteId)throw fail('Existing project requires manual reconciliation.',409);
- return {id,created:true};
+ return {id,created:inserted.meta?.changes===1};
 }
