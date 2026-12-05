@@ -7,7 +7,7 @@ const clean=(v,max=350)=>str(v).slice(0,max);
 const validId=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(v);
 export function normalizeWebsite(value){
  let u;try{u=new URL(str(value))}catch{throw fail('Enter a valid public website URL in HQ.')}
- if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.port||!u.hostname.includes('.')||u.search||u.hash)throw fail('Enter the canonical public website URL without login details or parameters.');
+ if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.port||!u.hostname.includes('.')||/^(?:\d+\.){3}\d+$/.test(u.hostname)||/\.(local|internal|test|localhost)$/.test(u.hostname)||u.search||u.hash)throw fail('Enter the canonical public website URL without login details or parameters.');
  return u.origin+(u.pathname.replace(/\/+$/,'')||'/');
 }
 export function websiteKey(value){const u=new URL(normalizeWebsite(value));return u.hostname.toLowerCase().replace(/^www\./,'')+u.pathname.replace(/\/+$/,'')}
@@ -46,6 +46,12 @@ export function matchExisting(projects,data){
  if(candidates.length)throw fail('A project for this website already exists. Reconcile it manually; no duplicate created.',409);
  return {existing:null};
 }
+export async function stableProjectId(clientId){
+ const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('chipin-seo-hq/v1:'+clientId)));
+ bytes[6]=(bytes[6]&15)|128;bytes[8]=(bytes[8]&63)|128;
+ const h=Array.from(bytes.slice(0,16),b=>b.toString(16).padStart(2,'0')).join('');
+ return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
+}
 export async function linkEngagement(env,ids,{ownerAuthorized=false,releaseEnabled=false}={}){
  if(!ownerAuthorized)throw fail('Owner authorisation is required.',403);
  if(!releaseEnabled)throw fail('SEO pilot release has not been approved.',409);
@@ -57,7 +63,7 @@ export async function linkEngagement(env,ids,{ownerAuthorized=false,releaseEnabl
  if(match.existing)return {id:match.existing,created:false};
  // Deterministic primary key + unique partial index prevent simultaneous duplicates.
  // Migration must be reviewed and applied before enabling this route.
- const id='hq-'+data.hqClientId,now=new Date().toISOString();
+ const id=await stableProjectId(data.hqClientId),now=new Date().toISOString();
  const inserted=await env.DB.prepare('INSERT INTO clients(id,created_at,updated_at,data) VALUES(?,?,?,?) ON CONFLICT(id) DO NOTHING').bind(id,now,now,JSON.stringify(data)).run();
  const row=await env.DB.prepare('SELECT data FROM clients WHERE id=?').bind(id).first();
  const stored=JSON.parse(row?.data||'null');
