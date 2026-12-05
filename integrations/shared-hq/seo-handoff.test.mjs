@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validateEngagement,normalizeWebsite,matchExisting,linkEngagement} from './seo-handoff.mjs';
+const client={id:'client-1',name:'Synthetic Business',website:'https://example.com/',email:'test@example.com',contact:'Test Manager'};
+const job={id:'job-1',clientId:client.id,category:'SEO Foundations',status:'Booked'};
+const quote={id:'quote-1',clientId:client.id,category:'SEO Foundations',status:'Accepted'};
+const data=validateEngagement(job,client,quote);
+test('valid engagement maps only required client information',()=>{assert.equal(data.hqClientId,client.id);assert.equal(data.status,'onboarding');assert.equal(data.hqJobId,job.id);assert.equal(data.hqQuoteId,quote.id);assert.equal(data.email,client.email)});
+test('refuses unrelated, unaccepted and cancelled work',()=>{for(const j of [{...job,category:'Other'},{...job,status:'Cancelled'},{...job,clientId:'other'}])assert.throws(()=>validateEngagement(j,client,quote));assert.throws(()=>validateEngagement(job,client,{...quote,status:'Draft'}));assert.throws(()=>validateEngagement(job,client,{...quote,clientId:'other'}));assert.throws(()=>validateEngagement(job,{...client,archivedAt:'today'},quote))});
+test('rejects unsafe URLs',()=>{for(const u of ['javascript:alert(1)','https://user:pass@example.com','http://localhost','https://example.com/?token=a'])assert.throws(()=>normalizeWebsite(u))});
+test('existing unlinked site requires explicit reconciliation, never duplicate',()=>{assert.throws(()=>matchExisting([{id:'existing',data:{website:'http://www.example.com'}}],data),/already exists/)});
+test('same HQ engagement can be reopened, different job cannot',()=>{assert.deepEqual(matchExisting([{id:'x',data}],data),{existing:'x'});assert.throws(()=>matchExisting([{id:'x',data:{...data,hqJobId:'another'}}],data));assert.throws(()=>matchExisting([{id:'x',data:{...data,status:'pilot'}}],data));});
+test('gate and owner authorization fail before reading or writing DB',async()=>{await assert.rejects(linkEngagement({},{}),/Owner authorisation/);await assert.rejects(linkEngagement({},{},{ownerAuthorized:true}),/pilot release/)});
+test('idempotent insertion and reuse with isolated fake bindings',async()=>{
+ let writes=0;const rows=new Map();
+ const hq={prepare(sql){return {bind(collection,id){return {async first(){const obj={clients:client,jobs:job,quotes:quote}[collection];return obj?.id===id?{data:JSON.stringify(obj)}:null}}}}}};
+ const db={prepare(sql){return {async all(){return {results:[...rows.entries()].map(([id,data])=>({id,data}))}},bind(...args){return {async run(){if(!sql.startsWith('INSERT'))throw Error('unexpected write');if(rows.has(args[0]))return {meta:{changes:0}};rows.set(args[0],args[3]);writes++;return {meta:{changes:1}}},async first(){return rows.has(args[0])?{data:rows.get(args[0])}:null}}}}}};
+ const args={jobId:job.id,quoteId:quote.id},options={ownerAuthorized:true,releaseEnabled:true};
+ assert.deepEqual(await linkEngagement({HQ_DB:hq,DB:db},args,options),{id:'hq-client-1',created:true});
+ assert.deepEqual(await linkEngagement({HQ_DB:hq,DB:db},args,options),{id:'hq-client-1',created:false});assert.equal(writes,1);
+});
