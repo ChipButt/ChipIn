@@ -1,0 +1,22 @@
+# SEO Foundations — release acceptance
+Not an approved price, guarantee of rankings, or production release. Existing owner gate remains closed to customer processing. Build and test integration now with synthetic fixtures independently of real pilot work.
+## Customer journey
+1. In HQ create/select client, fill business name, contact name/email and website URL. Choose SEO Foundations quotation with owner-entered price; only after accepted, create/book linked SEO Foundations job through existing HQ job workflow.
+2. From the saved job click Prepare SEO onboarding. Protected handoff reads canonical HQ records server-side, confirms accepted quote and job for same client, previews details. Existing SEO website records (including Your Stepping Stones) must be explicitly reconciled, not duplicated.
+3. Owner clicks Confirm link; create one SEO project, or reopen same linked engagement. Use existing invitation and formatted Gmail draft action. Owner reviews and sends. Never automatically send, invoice, bill or regenerate current invitations.
+4. Customer fills secure questionnaire, selects permission level, grants role-based access to site, Search Console and relevant Google Business Profile. Never request passwords. Verify actual access and confirm platform capability before accepting fixed scope/timing.
+5. Audit public pages within agreed scope, benchmark search/enquiry baseline, research 3 relevant competitors and 10 themes; implement agreed non-visible technical fixes and optimize up to five pages. No keyword stuffing, hidden links, customer-visible changes without approval, redesign, paid tools or guaranteed ranking.
+6. Verify production changes, record URL, revision/date, before/after evidence, unresolved access/scope limits and handover report; 30-day follow-up.
+## Timing and completion
+Proposed five working days after verified access, scope and platform capability; NOT a proven SLA. Deliver all applicable agreed checks and fixes within control, not Google ranking/indexing or sales. Do not mark restricted tasks complete. Explicitly agree exclusions and platform limits before quotation. Monthly package and prices remain provisional.
+## Draft email text (generated only on owner request)
+Dear [first name],
+Thank you for choosing Chip In. We will review your existing website, identify how your customers search, correct agreed SEO settings without changing how your website looks, and check the results. We will also arrange Google search reporting and relevant local business checks where access permits.
+Please complete your private SEO onboarding form: [Click to Begin SEO Onboarding].
+You can tell us what you know and select Not sure where needed. Please grant role-based access when prompted, never share passwords. Once access and scope are confirmed, we will agree the delivery date. You will receive a report showing work completed, evidence and next steps. Search rankings and new customer numbers cannot be guaranteed.
+Kind regards,
+James Butt
+Chip In
+## Integration notes and release blockers
+The live SEO client API accepts UUID-shaped IDs only. Use stableProjectId. Add a unique partial index for nonempty hqClientId and validate existing rows before migration. The live manager cleanData() drops unknown fields on PUT: preserve immutable HQ linkage and canonical HQ-owned fields on every edit and public intake merge; reject attempts to replace them. Prefer a narrow service binding or read-only query contract for HQ data, not public cross-origin client data. Only enable protected route after actual owner authentication verified (including workers.dev bypass test), origin validation, pilot acceptance and explicit release. Use current deployed worker code, preserve all existing secrets/routes, not outdated repository snapshot. Ensure generated Gmail draft uses existing owner-authorized formatted draft implementation and preserves existing live invitation tokens. Do not expose job/contact information in unauthenticated URLs. Do not bypass shared daily read budget; repair manual reserve first.
+Acceptance: actual isolated end-to-end synthetic job/quote -> preview -> project -> invitation -> submitted questionnaire -> reviewed draft and result. No real customer emails or records without authorization. Verify Wix role/SEO editing and actual approved safe changes on authorized sandbox before offering Wix fixed-price SLA. No publication or paid job until demonstrated and owner approves pilot release.
