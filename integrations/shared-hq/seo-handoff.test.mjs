@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validateEngagement,normalizeWebsite,matchExisting,linkEngagement} from './seo-handoff.mjs';
+import {validateEngagement,normalizeWebsite,matchExisting,linkEngagement,stableProjectId} from './seo-handoff.mjs';
 const client={id:'client-1',name:'Synthetic Business',website:'https://example.com/',email:'test@example.com',contact:'Test Manager'};
 const job={id:'job-1',clientId:client.id,category:'SEO Foundations',status:'Booked'};
 const quote={id:'quote-1',clientId:client.id,category:'SEO Foundations',status:'Accepted'};
@@ -15,7 +15,8 @@ test('idempotent insertion and reuse with isolated fake bindings',async()=>{
  let writes=0;const rows=new Map();
  const hq={prepare(sql){return {bind(collection,id){return {async first(){const obj={clients:client,jobs:job,quotes:quote}[collection];return obj?.id===id?{data:JSON.stringify(obj)}:null}}}}}};
  const db={prepare(sql){return {async all(){return {results:[...rows.entries()].map(([id,data])=>({id,data}))}},bind(...args){return {async run(){if(!sql.startsWith('INSERT'))throw Error('unexpected write');if(rows.has(args[0]))return {meta:{changes:0}};rows.set(args[0],args[3]);writes++;return {meta:{changes:1}}},async first(){return rows.has(args[0])?{data:rows.get(args[0])}:null}}}}}};
+ const id=await stableProjectId(client.id);assert.match(id,/^[a-f0-9-]{36}$/);
  const args={jobId:job.id,quoteId:quote.id},options={ownerAuthorized:true,releaseEnabled:true};
- assert.deepEqual(await linkEngagement({HQ_DB:hq,DB:db},args,options),{id:'hq-client-1',created:true});
- assert.deepEqual(await linkEngagement({HQ_DB:hq,DB:db},args,options),{id:'hq-client-1',created:false});assert.equal(writes,1);
+ assert.deepEqual(await linkEngagement({HQ_DB:hq,DB:db},args,options),{id,created:true});
+ assert.deepEqual(await linkEngagement({HQ_DB:hq,DB:db},args,options),{id,created:false});assert.equal(writes,1);
 });
